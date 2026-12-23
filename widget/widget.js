@@ -207,15 +207,14 @@ const boardAt = (moves, n) => {
   for (let i = 0; i < n; i++) last = move(b, moves[i], i % 2 === 0);
   return { b, last };
 };
-const sayMoves = (moves, upto, window) => {
-  const from = Math.max(0, upto - window) & ~1,
-    parts = [];
-  for (let i = from; i < upto; i++)
-    parts.push(i % 2 === 0 ? i / 2 + 1 + ". " + moves[i] : (i === from ? (i + 1) / 2 + "… " : "") + moves[i]);
-  return (from > 0 ? "… " : "") + (parts.join(" ") || "Start position");
-};
+// all moves so far; a no-break space keeps each number with its move when the text wraps
+const sayMoves = (moves, upto) =>
+  moves
+    .slice(0, upto)
+    .map((san, i) => (i % 2 ? san : i / 2 + 1 + ".\u00a0" + san))
+    .join(" ") || "Start position";
 
-// ---- colorways: the palette button steps through them
+// ---- colorways: a setting in Edit Widget picks one of them
 // ground: card, ink: names, soft: moves and coordinates, pale/deep: squares, from/to: last move, button/label: Play
 // prettier-ignore
 const COLORWAYS = [
@@ -225,7 +224,9 @@ const COLORWAYS = [
   { name: "Porcelain", ground: "#F4F5F8", ink: "#14161D", soft: "#5C6270", pale: "#FFFFFF", deep: "#8E99AE", from: "#CFE2FB", to: "#7DB4F5", button: "#14161D", label: "#FFFFFF" },
   { name: "Black and white", ground: "#0E0E10", ink: "#FFFFFF", soft: "#B4B8C0", pale: "#F5F5F7", deep: "#2E2F34", from: "#BBD9F7", to: "#8EC5FF", button: "#FFFFFF", label: "#0E0E10" },
 ];
-const colorwayOf = state => (state.colorway ?? 0) % COLORWAYS.length;
+const settingsOf = ctx =>
+  ctx.settings ?? Object.fromEntries(Object.entries(widget.settings).map(([key, s]) => [key, s.default]));
+const colorwayOf = ctx => COLORWAYS.find(c => c.name === settingsOf(ctx).option) ?? COLORWAYS[0];
 let C = COLORWAYS[0]; // the colorway of the current drawing, set at the start of render()
 const both = color => ({ light: color, dark: color }); // the same in light and dark mode
 
@@ -287,7 +288,7 @@ const box = i => {
   return [["M", x, y], ["L", x + 0.125, y], ["L", x + 0.125, y + 0.125], ["L", x, y + 0.125], ["Z"]];
 };
 const ALL = Array.from({ length: 64 }, (_, i) => i),
-  PALE = ALL.filter(i => ((i >> 3) + (i & 7)) % 2 === 0).flatMap(box);
+  PALE = ALL.map(i => (((i >> 3) + (i & 7)) % 2 === 0 ? 1 : 0)); // the light squares
 
 // sq: one square, edge: the strip for the coordinates, h: the height of a figure
 const board = (o, ply, sq, edge, h) => {
@@ -327,7 +328,7 @@ const board = (o, ply, sq, edge, h) => {
     },
     ZStack(
       { ...S, background: C.deep, cornerRadius: 3 },
-      Path({ d: PALE, ...S, fill: C.pale }),
+      Dots({ data: PALE, columns: 8, gap: 0, shape: "square", color: C.pale, empty: C.deep, ...S }),
       last && Path({ d: box(last[0]), ...S, fill: C.from }),
       last && Path({ d: box(last[1]), ...S, fill: C.to }),
       draw(false),
@@ -370,26 +371,12 @@ const stepBtn = (icon, label, d) =>
       cornerRadius: 12,
     }),
   );
-const colorBtn = () =>
-  Button(
-    { action: "recolor" },
-    Icon("palette", {
-      label: "Change colors",
-      font: 17,
-      color: C.ink,
-      width: 36,
-      height: 36,
-      border: { color: { color: C.ink, opacity: 0.25 }, width: 1 },
-      cornerRadius: 12,
-    }),
-  );
 const controls = (ctx, o, h = 36) =>
   HStack(
     { spacing: 8, maxWidth: "infinity" },
     stepBtn("caret-left", "Back one move", -1),
     playBtn(ctx, o, h),
     stepBtn("caret-right", "Forward one move", 1),
-    colorBtn(),
   );
 const status = (ctx, o, ply) =>
   ctx.state.day === today(ctx) && ply !== o.key
@@ -398,13 +385,13 @@ const status = (ctx, o, ply) =>
 
 widget = {
   layout: 2,
-  initialState: { day: null, start: null, ply: null, colorway: 0 },
+  settings: {
+    option: { title: "Color", type: "list", choices: COLORWAYS.map(c => c.name), default: "Ice blue" },
+  },
+  initialState: { day: null, start: null, ply: null },
   refreshMinutes: 720,
-  leftOut: { small: ["step", "recolor"], medium: ["step"] },
+  leftOut: { small: ["step"], medium: ["step"] },
   actions: {
-    recolor(ctx) {
-      ctx.state.colorway = (colorwayOf(ctx.state) + 1) % COLORWAYS.length;
-    },
     play(ctx) {
       ctx.state.day = today(ctx);
       ctx.state.start = ctx.now;
@@ -419,15 +406,17 @@ widget = {
     },
   },
   timeline(ctx) {
-    const out = midnights(ctx.now, 2),
-      st = ctx.state;
-    if (st.start != null && st.day === today(ctx))
+    const st = ctx.state,
+      playing = st.start != null && st.day === today(ctx);
+    // fewer entries while a line plays: the iPhone limits the memory of a widget
+    const out = midnights(ctx.now, playing ? 1 : 2);
+    if (playing)
       for (let k = 1; k <= OPEN[openIndex(ctx)].moves.length; k++)
         if (st.start + STEP * k > ctx.now) out.push({ at: st.start + STEP * k, state: {} });
     return out.sort((a, b) => a.at - b.at);
   },
   render(ctx) {
-    C = COLORWAYS[colorwayOf(ctx.state)];
+    C = colorwayOf(ctx);
     const f = ctx.family,
       o = OPEN[openIndex(ctx)],
       ply = plyNow(ctx),
@@ -443,8 +432,17 @@ widget = {
       };
     const name = (size, o2 = {}) =>
       t(o.name, size, "bold", { color: C.ink, accentable: true, minScale: 0.75, ...LEFT, ...o2 });
-    const moves = (window, lines, size = 13) =>
-      dim(sayMoves(o.moves, ply, window), size, { lineLimit: lines, ...LEFT });
+    // the slot has a fixed height, so nothing below it moves while the line plays
+    const moves = (lines, height, o2 = {}) =>
+      dim(sayMoves(o.moves, ply), 13, {
+        lineLimit: lines,
+        minScale: 0.8,
+        lineGap: 0,
+        maxWidth: "infinity",
+        height,
+        frameAlign: "topLeading",
+        ...o2,
+      });
     if (f === "small")
       return VStack(
         { ...root, align: "leading", spacing: 6 },
@@ -457,7 +455,7 @@ widget = {
               { spacing: 6, maxWidth: "infinity" },
               t(o.short, 13, "bold", { color: C.ink, minScale: 0.8, ...LEFT }),
               Icon(ctx.state.day === today(ctx) && ply > o.key ? "arrow-counter-clockwise" : "play", {
-                label: "Play the main line",
+                label: ctx.state.day === today(ctx) && ply > o.key ? "Replay the main line" : "Play the main line",
                 font: 13,
                 weight: "semibold",
                 color: C.ink,
@@ -468,14 +466,16 @@ widget = {
       );
     if (f === "medium")
       return HStack(
-        { ...root, align: "center", spacing: 12 },
+        { ...root, padding: { horizontal: 4, vertical: 2 }, align: "center", spacing: 12 },
         board(o, ply, 14, 10, 7),
         VStack(
           { align: "leading", spacing: 8, maxWidth: "infinity", maxHeight: "infinity" },
           name(15),
-          moves(4, 2),
-          Spacer(),
-          HStack({ spacing: 8, maxWidth: "infinity" }, playBtn(ctx, o, 36), colorBtn()),
+          // a long line takes smaller type, so that its last moves still fit
+          sayMoves(o.moves, o.moves.length).length > 66
+            ? moves(4, 52, { font: 11, fontWidth: "condensed" })
+            : moves(3, 52, { fontWidth: "condensed" }),
+          playBtn(ctx, o, 32),
         ),
       );
     const bar = Progress({
@@ -487,11 +487,11 @@ widget = {
     if (f === "large")
       return VStack(
         { ...root, align: "center", spacing: 8 },
-        board(o, ply, 24, 14, 8.5),
+        board(o, ply, 22, 14, 8.5),
         VStack(
           { align: "leading", spacing: 8, maxWidth: "infinity" },
           HStack({ spacing: 8 }, name(17), dim(status(ctx, o, ply), 13, { fixedSize: true })),
-          moves(4, 1, 15),
+          moves(2, 34),
         ),
         bar,
         controls(ctx, o, 36),
@@ -500,11 +500,11 @@ widget = {
     if (f === "extraLarge")
       return VStack(
         { ...root, align: "center", spacing: 8 },
-        board(o, ply, 35, 15, 9.5),
+        board(o, ply, 32, 15, 9.5),
         VStack(
           { align: "leading", spacing: 8, maxWidth: "infinity" },
           HStack({ spacing: 8, height: 25 }, name(20), dim(status(ctx, o, ply), 13, { fixedSize: true })),
-          moves(4, 2, 15),
+          moves(2, 34),
         ),
         bar,
         controls(ctx, o, 40),
@@ -523,7 +523,7 @@ widget = {
         name(28),
         dim(status(ctx, o, ply), 15, LEFT),
         dim(o.variation.slice(o.variation.indexOf(": ") + 2), 13, { lineLimit: 2, minScale: 0.7, ...LEFT }),
-        moves(4, 2, 15),
+        moves(2, 34),
         bar,
         Spacer(),
         dim("Coming up", 13),
@@ -540,7 +540,7 @@ widget = {
       return VStack(
         { align: "leading", spacing: 0, maxWidth: "infinity", frameAlign: "leading" },
         Text(o.name, { font: 15, weight: "semibold", lineLimit: 1, minScale: 0.7 }),
-        Text(sayMoves(o.moves, Math.min(o.key, 5), 6), { font: 15, lineLimit: 1, minScale: 0.7, color: "secondary" }),
+        Text(sayMoves(o.moves, Math.min(o.key, 5)), { font: 15, lineLimit: 1, minScale: 0.7, color: "secondary" }),
         Text(Math.ceil(o.moves.length / 2) + " move main line", { font: 15, lineLimit: 1, color: "secondary" }),
       );
     },
