@@ -1,0 +1,5 @@
+# Large or per-game downloads: recreated by the scripts, never committed
+data/raw/
+__pycache__/
+node_modules/
+.DS_Store

@@ -1,0 +1,86 @@
+# Opening of the Day
+
+An iPhone and iPad widget for the Claude app that shows a different chess opening every day. Tap **Play** and it runs through the main line, move by move.
+
+<p align="center"><img src="docs/large.png" width="340" alt="The large widget: a chess board with the Scandinavian Defense, its moves, a progress bar and buttons"></p>
+
+## What it does
+
+- **109 openings, defenses and variations**, chosen by how often people really play them on Lichess and Chess.com.
+- **A new one each day**, changing at midnight. The full cycle takes 109 days, and neighboring days never show the same family of openings.
+- **The characteristic position at rest**, then the whole main line when you tap Play. Larger sizes also step back and forward one move at a time.
+- **Official names and ECO codes**, from the Lichess opening list.
+- **Five colorways.** Tap the palette button to change. The Small size has no room for that button.
+- Home Screen sizes from Small to Extra Large, plus the Lock Screen.
+
+## Colorways
+
+![The medium widget in ice blue, royal navy, burgundy, porcelain, and black and white](docs/colorways.png)
+
+## How the openings were chosen
+
+| Source | Games counted | Period | Notes |
+| --- | ---: | --- | --- |
+| [Lichess open archive](https://huggingface.co/datasets/Lichess/standard-chess-games) | 865,182 | 15–16 September 2025 | Rated games, one file of the archive, bullet left out |
+| Chess.com public API | 75,697 | November 2026 | Rated blitz, rapid and daily games of 2,237 random players from 43 countries |
+
+1. Every position in the first 22 plies was counted, so different move orders that reach the same position count together.
+2. Positions were matched to the official names in [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings).
+3. From the most played names, well-known openings were picked by hand. Generic names and near duplicates were left out.
+4. An opening stays if it averages at least **0.05%** of games across the two sites.
+5. After the named position, the line follows the most common reply in the Lichess masters database. Where fewer than 20 master games exist, it follows everyday players instead.
+6. Three lines have a few moves set by hand so that they stay inside their opening: the Caro-Kann Exchange, the Slav and the Old Indian.
+
+**Limits.** The Chess.com figures come from a sample, not its full database. Its player list for the United States was unavailable, so American players are under-represented. The Lichess games cover two days only.
+
+## What is in here
+
+```text
+widget/
+  widget.js                The widget: opening list, small chess engine, drawing
+  widget.json              Its name and settings
+data/
+  openings.json            The 109 openings, in the order the widget shows them
+  openings.csv             The same list, most played first
+  all_named_openings.csv   Play counts for all 2,030 named lines that were seen
+  selection.csv            The hand-picked candidates and their short titles
+  master_moves.json        Saved replies from the Lichess masters database
+scripts/                   Steps that rebuild the data and the widget's list
+```
+
+No player names, ratings or individual games are stored in this repository, only totals.
+
+### Columns
+
+| Column | Meaning |
+| --- | --- |
+| `eco`, `variation` | Code and official name of the most specific named position on the line |
+| `official` | Official name of the position shown at rest |
+| `shown_plies` | Half-moves already played on the board at rest |
+| `lichess_percent`, `chesscom_percent` | Share of counted games that reached that position |
+| `moves_from_everyday_games` | How many moves of the line come from everyday rather than master games |
+
+## Rebuild it
+
+Needs Python 3.10 or later and Node 18 or later.
+
+```bash
+pip install -r requirements.txt
+
+python scripts/count_lichess.py     # downloads about 1 GB
+python scripts/sample_chesscom.py   # takes about 25 minutes
+python scripts/build_openings.py    # measures openings and builds the lines
+python scripts/update_widget.py     # writes the list into widget.js
+
+node scripts/validate.mjs           # replays every line and checks the last position
+```
+
+The Chess.com sample is drawn afresh each time, so its percentages will shift a little. `validate.mjs` works on its own, without any downloads.
+
+## Use the widget
+
+The files run inside the Claude app, not as a standalone iOS app. They need iOS 26.4 or later and a recent version of Claude. To make your own copy, give `widget.js` and `widget.json` to Claude in the app and ask it to create a widget from them.
+
+## Credits
+
+Opening names and game data come from Lichess, which shares them openly, and play counts from Chess.com's public API. This is a personal project and is not affiliated with or endorsed by Lichess, Chess.com or Anthropic.

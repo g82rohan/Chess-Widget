@@ -1,0 +1,27 @@
+{
+ "skill": "f20da9d1.40da769d",
+ "harness": "1.1",
+ "name": "Opening of the Day",
+ "prompt": "Chess widget for my phone: demonstrates the first characteristic moves of a different opening every day, and when I tap it, it plays through the whole main line. Add the different colorway options to the widget.",
+ "look": {
+  "level": 3,
+  "style": "Ice blue and four more colorways",
+  "idea": "Today's chess opening and its first moves",
+  "hero": "Board with the opening's characteristic moves, and its name",
+  "palette": "ice blue ground, navy text, blue and white board, gold for the last move",
+  "type": "rounded",
+  "archetype": "board",
+  "ownLook": true
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}
