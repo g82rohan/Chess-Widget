@@ -2,13 +2,13 @@
 
 An iPhone and iPad widget for the Claude app that shows a different chess opening every day. Tap **Play** and it runs through the main line, move by move.
 
-<p align="center"><img src="docs/large.png" width="340" alt="The large widget: a chess board with the Ruy Lopez, Classical Variation, its moves, a progress bar and buttons"></p>
+<p align="center"><img src="docs/large.png" width="340" alt="The large widget: a chess board partway through the French Defense, Exchange Variation, its moves, a progress bar and buttons"></p>
 
 ## What it does
 
 - **109 openings, defenses and variations**, chosen by how often people really play them on Lichess and Chess.com.
 - **A new one each day**, changing at midnight. The full cycle takes 109 days, and neighboring days never show the same family of openings.
-- **The characteristic position at rest**, then the whole main line when you tap Play, one move every 1.75 seconds. Larger sizes also step back and forward one move at a time.
+- **Starts from the first position each day.** Tap Play and the whole main line runs, one move every 2 seconds. Larger sizes also step back and forward one move at a time.
 - **Official names and ECO codes**, from the Lichess opening list.
 - **Every move stays on screen.** Long lines wrap onto the next line.
 - **Five colorways**, chosen in the widget's settings.
@@ -58,8 +58,8 @@ No player names, ratings or individual games are stored in this repository, only
 | Column | Meaning |
 | --- | --- |
 | `eco`, `variation` | Code and official name of the most specific named position on the line |
-| `official` | Official name of the position shown at rest |
-| `shown_plies` | Half-moves already played on the board at rest |
+| `official` | Official name of the opening |
+| `shown_plies` | Half-moves that reach the named position |
 | `lichess_percent`, `chesscom_percent` | Share of counted games that reached that position |
 | `moves_from_everyday_games` | How many moves of the line come from everyday rather than master games |
 

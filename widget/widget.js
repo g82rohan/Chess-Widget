@@ -2,8 +2,8 @@
 // It shows a different chess opening each day and plays its main line on a tap.
 
 const DAY = 86400000,
-  LEAD = 1000, // from the tap on Play to the first move
-  STEP = 1750, // from one move to the next. iOS may skip or delay a picture at steps this short
+  LEAD = 700, // the first move comes on the first whole second after this, so about 1 s after the tap
+  STEP = 2000, // from one move to the next: whole seconds, since iOS rounds other gaps unevenly
   FILES = "abcdefgh";
 const FORMATS = new Map(),
   formatOf = (locale, options) => {
@@ -28,7 +28,7 @@ const midnights = (now, n = 3) =>
     return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} };
   });
 
-// [name, short name, plies shown at rest, ECO code, official variation name, main line]
+// [name, short name, plies that reach the named position, ECO code, official variation name, main line]
 // Written by scripts/update_widget.py from data/openings.json.
 // prettier-ignore
 const OPEN = [
@@ -253,9 +253,9 @@ const plyNow = ctx => {
   const o = OPEN[openIndex(ctx)],
     L = o.moves.length,
     st = ctx.state;
-  if (st.day !== today(ctx)) return o.key;
+  if (st.day !== today(ctx)) return 0; // a new day starts from the first position, ready for Play
   if (st.start != null) return Math.max(0, Math.min(L, Math.floor((ctx.now - st.start) / STEP) + 1));
-  return st.ply ?? o.key;
+  return st.ply ?? 0;
 };
 
 // coordinate letters and figures as thin strokes: y 0 is the top of a figure, 1 the baseline
@@ -343,7 +343,7 @@ const board = (o, ply, sq, edge, h) => {
 };
 
 const playBtn = (ctx, o, h = 36, extra = {}) => {
-  const again = ctx.state.day === today(ctx) && plyNow(ctx) > o.key;
+  const again = plyNow(ctx) > 0;
   return Button(
     { action: "play" },
     HStack(
@@ -355,28 +355,28 @@ const playBtn = (ctx, o, h = 36, extra = {}) => {
     ),
   );
 };
-const stepBtn = (icon, label, d) =>
+const stepBtn = (icon, label, d, can) =>
   Button(
-    { action: "step", args: { d } },
+    { action: "step", args: { d }, hidden: !can },
     Icon(icon, {
       label,
       font: 15,
       color: C.ink,
       width: 36,
       height: 36,
-      border: { color: { color: C.ink, opacity: 0.25 }, width: 1 },
+      border: { color: C.ink + (can ? "40" : "1F"), width: 1 },
       cornerRadius: 12,
     }),
   );
 const controls = (ctx, o, h = 36) =>
   HStack(
     { spacing: 8, maxWidth: "infinity" },
-    stepBtn("caret-left", "Back one move", -1),
+    stepBtn("caret-left", "Back one move", -1, plyNow(ctx) > 0),
     playBtn(ctx, o, h),
-    stepBtn("caret-right", "Forward one move", 1),
+    stepBtn("caret-right", "Forward one move", 1, plyNow(ctx) < o.moves.length),
   );
 const status = (ctx, o, ply) =>
-  ctx.state.day === today(ctx) && ply !== o.key
+  ply > 0
     ? "Move " + Math.ceil(ply / 2) + "/" + Math.ceil(o.moves.length / 2)
     : o.eco + " · " + Math.ceil(o.moves.length / 2) + " moves";
 
@@ -391,7 +391,7 @@ widget = {
   actions: {
     play(ctx) {
       ctx.state.day = today(ctx);
-      ctx.state.start = ctx.now + LEAD; // until then the board shows the start position
+      ctx.state.start = Math.ceil((ctx.now + LEAD) / 1000) * 1000; // until then the board shows the start position
       ctx.state.ply = null;
     },
     step(ctx, args) {
@@ -451,8 +451,8 @@ widget = {
             HStack(
               { spacing: 6, maxWidth: "infinity" },
               t(o.short, 13, "bold", { color: C.ink, minScale: 0.8, ...LEFT }),
-              Icon(ctx.state.day === today(ctx) && ply > o.key ? "arrow-counter-clockwise" : "play", {
-                label: ctx.state.day === today(ctx) && ply > o.key ? "Replay the main line" : "Play the main line",
+              Icon(ply > 0 ? "arrow-counter-clockwise" : "play", {
+                label: ply > 0 ? "Replay the main line" : "Play the main line",
                 font: 13,
                 weight: "semibold",
                 color: C.ink,
