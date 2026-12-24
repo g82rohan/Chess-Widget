@@ -342,18 +342,30 @@ const board = (o, ply, sq, edge, h) => {
   );
 };
 
-const playBtn = (ctx, o, h = 36, extra = {}) => {
-  const again = plyNow(ctx) > 0;
-  return Button(
-    { action: "play" },
-    HStack(
-      { spacing: 6, height: h, maxWidth: "infinity", background: C.button, cornerRadius: 12, ...extra },
-      Spacer(),
-      Icon(again ? "arrow-counter-clockwise" : "play", { font: 17, weight: "semibold", color: C.label }),
-      t(again ? "Replay" : "Play", 15, "semibold", { color: C.label, padding: { trailing: 4 } }),
-      Spacer(),
-    ),
+// Play, then Playing while the line runs (a plain sign that takes no tap), then Replay at its last move
+const MODES = {
+  play: { icon: "play", word: "Play", label: "Play the main line" },
+  playing: { icon: "dots-three", word: "Playing", label: "Playing the main line" },
+  replay: { icon: "arrow-counter-clockwise", word: "Replay", label: "Replay the main line" },
+};
+const modeOf = (ctx, o) => {
+  if (plyNow(ctx) >= o.moves.length) return "replay";
+  return ctx.state.start != null && ctx.state.day === today(ctx) ? "playing" : "play";
+};
+const playBtn = (ctx, o, h = 36) => {
+  const mode = modeOf(ctx, o),
+    { icon, word } = MODES[mode],
+    busy = mode === "playing",
+    color = busy ? C.ink : C.label,
+    look = busy ? { border: { color: C.ink + "40", width: 1 } } : { background: C.button };
+  const face = HStack(
+    { spacing: 6, height: h, maxWidth: "infinity", cornerRadius: 12, ...look },
+    Spacer(),
+    Icon(icon, { font: 17, weight: "semibold", color }),
+    t(word, 15, "semibold", { color, padding: { trailing: 4 } }),
+    Spacer(),
   );
+  return busy ? face : Button({ action: "play" }, face);
 };
 const stepBtn = (icon, label, d, can) =>
   Button(
@@ -440,27 +452,22 @@ widget = {
         frameAlign: "topLeading",
         ...o2,
       });
-    if (f === "small")
+    if (f === "small") {
+      const mode = modeOf(ctx, o),
+        face = VStack(
+          { align: "leading", spacing: 6 },
+          board(o, ply, 11, 10, 6.5),
+          HStack(
+            { spacing: 6, maxWidth: "infinity" },
+            t(o.short, 13, "bold", { color: C.ink, minScale: 0.8, ...LEFT }),
+            Icon(MODES[mode].icon, { label: MODES[mode].label, font: 13, weight: "semibold", color: C.ink }),
+          ),
+        );
       return VStack(
         { ...root, align: "leading", spacing: 6 },
-        Button(
-          { action: "play", style: "plain" },
-          VStack(
-            { align: "leading", spacing: 6 },
-            board(o, ply, 11, 10, 6.5),
-            HStack(
-              { spacing: 6, maxWidth: "infinity" },
-              t(o.short, 13, "bold", { color: C.ink, minScale: 0.8, ...LEFT }),
-              Icon(ply > 0 ? "arrow-counter-clockwise" : "play", {
-                label: ply > 0 ? "Replay the main line" : "Play the main line",
-                font: 13,
-                weight: "semibold",
-                color: C.ink,
-              }),
-            ),
-          ),
-        ),
+        mode === "playing" ? face : Button({ action: "play", style: "plain" }, face),
       );
+    }
     if (f === "medium")
       return HStack(
         { ...root, padding: { horizontal: 4, vertical: 2 }, align: "center", spacing: 12 },
