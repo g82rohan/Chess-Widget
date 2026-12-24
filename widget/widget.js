@@ -282,11 +282,6 @@ const put = (d, x, y, k) =>
       : [["A", r3(x + n[0] * k), r3(y + n[1] * k), r3(n[2] * k), n[3], n[4]]],
   );
 const lead = d => (d[0][0] === "A" ? [["M", d[0][1] + d[0][3], d[0][2]], ...d] : d);
-const box = i => {
-  const x = (i & 7) / 8,
-    y = (i >> 3) / 8;
-  return [["M", x, y], ["L", x + 0.125, y], ["L", x + 0.125, y + 0.125], ["L", x, y + 0.125], ["Z"]];
-};
 const ALL = Array.from({ length: 64 }, (_, i) => i),
   PALE = ALL.map(i => (((i >> 3) + (i & 7)) % 2 === 0 ? 1 : 0)); // the light squares
 
@@ -310,6 +305,8 @@ const board = (o, ply, sq, edge, h) => {
       Path({ d, ...S, stroke: side ? "#0B0B0D" : "#FFFFFF", lineWidth: r3(sq * 0.11) }),
       Path({ d, ...S, fill: side ? "#FFFFFF" : "#0B0B0D" }),
     ]);
+  // the last move only recolors two squares: as shapes of their own, iOS would slide them across the board
+  const squares = PALE.map((pale, i) => (i === last?.[1] ? C.to : i === last?.[0] ? C.from : pale));
   const marks = ALL.slice(0, 8).flatMap(k => [
     ...put(MARKS[8 - k], (edge * 0.36 - h * 0.3) / full, (sq * (k + 0.5) - h / 2) / full, h / full),
     ...put(
@@ -328,9 +325,7 @@ const board = (o, ply, sq, edge, h) => {
     },
     ZStack(
       { ...S, background: C.deep, cornerRadius: 3 },
-      Dots({ data: PALE, columns: 8, gap: 0, shape: "square", color: C.pale, empty: C.deep, ...S }),
-      last && Path({ d: box(last[0]), ...S, fill: C.from }),
-      last && Path({ d: box(last[1]), ...S, fill: C.to }),
+      Dots({ data: squares, columns: 8, gap: 0, shape: "square", color: C.pale, empty: C.deep, ...S }),
       draw(false),
       draw(true),
     ),
