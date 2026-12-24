@@ -236,10 +236,10 @@ const both = color => ({ light: color, dark: color }); // the same in light and 
 const poly = pts => [["M", ...pts[0]], ...pts.slice(1).map(p => ["L", ...p]), ["Z"]];
 // prettier-ignore
 const PIECES = {
-  p: [["A", 0.5, 0.3, 0.14, 0, 360], ...poly([[0.38, 0.46], [0.62, 0.46], [0.68, 0.72], [0.76, 0.72], [0.76, 0.84], [0.24, 0.84], [0.24, 0.72], [0.32, 0.72]])],
-  r: poly([[0.26, 0.84], [0.26, 0.7], [0.33, 0.7], [0.35, 0.42], [0.28, 0.42], [0.28, 0.2], [0.38, 0.2], [0.38, 0.28], [0.46, 0.28], [0.46, 0.2], [0.54, 0.2], [0.54, 0.28], [0.62, 0.28], [0.62, 0.2], [0.72, 0.2], [0.72, 0.42], [0.65, 0.42], [0.67, 0.7], [0.74, 0.7], [0.74, 0.84]]),
+  p: [["A", 0.5, 0.3, 0.14, 0, 360], ...poly([[0.42, 0.44], [0.58, 0.44], [0.76, 0.84], [0.24, 0.84]])],
+  r: poly([[0.25, 0.84], [0.33, 0.42], [0.28, 0.42], [0.28, 0.2], [0.38, 0.2], [0.38, 0.28], [0.46, 0.28], [0.46, 0.2], [0.54, 0.2], [0.54, 0.28], [0.62, 0.28], [0.62, 0.2], [0.72, 0.2], [0.72, 0.42], [0.67, 0.42], [0.75, 0.84]]),
   n: poly([[0.26, 0.84], [0.3, 0.64], [0.3, 0.5], [0.4, 0.4], [0.32, 0.34], [0.36, 0.18], [0.46, 0.26], [0.56, 0.14], [0.6, 0.28], [0.74, 0.42], [0.76, 0.62], [0.74, 0.84]]),
-  b: [["A", 0.5, 0.13, 0.05, 0, 360], ...poly([[0.5, 0.2], [0.62, 0.36], [0.6, 0.52], [0.54, 0.6], [0.68, 0.72], [0.68, 0.84], [0.32, 0.84], [0.32, 0.72], [0.46, 0.6], [0.4, 0.52], [0.38, 0.36]])],
+  b: [["A", 0.5, 0.13, 0.05, 0, 360], ...poly([[0.5, 0.2], [0.63, 0.38], [0.55, 0.6], [0.7, 0.84], [0.3, 0.84], [0.45, 0.6], [0.37, 0.38]])],
   q: poly([[0.22, 0.84], [0.16, 0.3], [0.34, 0.54], [0.4, 0.22], [0.5, 0.5], [0.6, 0.22], [0.66, 0.54], [0.84, 0.3], [0.78, 0.84]]),
   k: poly([[0.46, 0.1], [0.54, 0.1], [0.54, 0.18], [0.62, 0.18], [0.62, 0.26], [0.54, 0.26], [0.54, 0.34], [0.72, 0.44], [0.72, 0.58], [0.7, 0.7], [0.78, 0.72], [0.78, 0.84], [0.22, 0.84], [0.22, 0.72], [0.3, 0.7], [0.28, 0.58], [0.28, 0.44], [0.46, 0.34]]),
 };
@@ -286,28 +286,51 @@ const lead = d => (d[0][0] === "A" ? [["M", d[0][1] + d[0][3], d[0][2]], ...d] :
 const ALL = Array.from({ length: 64 }, (_, i) => i),
   PALE = ALL.map(i => (((i >> 3) + (i & 7)) % 2 === 0 ? 1 : 0)); // the light squares
 
+// the squares whose piece changes at any move of a line
+const BUSY = new Map();
+const busySquares = o => {
+  if (!BUSY.has(o.name)) {
+    const boards = Array.from({ length: o.moves.length + 1 }, (_, n) => boardAt(o.moves, n).b);
+    BUSY.set(
+      o.name,
+      ALL.filter(i => boards.some(b => b[i] !== boards[0][i])),
+    );
+  }
+  return BUSY.get(o.name);
+};
+
 // sq: one square, edge: the strip for the coordinates, h: the height of a figure
 const board = (o, ply, sq, edge, h) => {
   const { b, last } = boardAt(o.moves, ply),
+    busy = busySquares(o),
     size = sq * 8,
     full = size + edge,
     S = { width: size, height: size };
-  const men = side =>
-    ["pn", "rbqk"]
-      .map(set =>
-        ALL.filter(i => b[i] !== "." && isWhite(b[i]) === side && set.includes(b[i].toLowerCase())).flatMap(i =>
-          put(lead(PIECES[b[i].toLowerCase()]), (i & 7) / 8, (i >> 3) / 8, 1 / 8),
-        ),
-      )
-      .filter(d => d.length);
   // each piece has an outline in the other color, so it stays clear on black and on white squares
-  const draw = side =>
-    men(side).flatMap(d => [
-      Path({ d, ...S, stroke: side ? "#0B0B0D" : "#FFFFFF", lineWidth: r3(sq * 0.11) }),
-      Path({ d, ...S, fill: side ? "#FFFFFF" : "#0B0B0D" }),
-    ]);
-  // the last move only recolors two squares: as shapes of their own, iOS would slide them across the board
-  const squares = PALE.map((pale, i) => (i === last?.[1] ? C.to : i === last?.[0] ? C.from : pale));
+  const draw = (d, white, w) => [
+    Path({ d, width: w, height: w, stroke: white ? "#0B0B0D" : "#FFFFFF", lineWidth: r3(sq * 0.11) }),
+    Path({ d, width: w, height: w, fill: white ? "#FFFFFF" : "#0B0B0D" }),
+  ];
+  // Nothing may flash but the piece that moves. So the men that never move in this line are a few drawings that
+  // stay the same, and each square where something happens has a place of its own, in a fixed order.
+  const still = [false, true].flatMap(white =>
+    ["pn", "rbqk"].flatMap(set => {
+      const d = ALL.filter(
+        i => !busy.includes(i) && b[i] !== "." && isWhite(b[i]) === white && set.includes(b[i].toLowerCase()),
+      ).flatMap(i => put(lead(PIECES[b[i].toLowerCase()]), (i & 7) / 8, (i >> 3) / 8, 1 / 8));
+      return d.length ? draw(d, white, size) : [];
+    }),
+  );
+  const moving = busy.map(i =>
+    b[i] === "."
+      ? Spacer({ id: "s" + i })
+      : ZStack(
+          { id: "s" + i + b[i], transition: "opacity", offset: { x: (i & 7) * sq, y: (i >> 3) * sq } },
+          draw(lead(PIECES[b[i].toLowerCase()]), isWhite(b[i]), sq),
+        ),
+  );
+  // the squares of the last move only change color, so nothing slides
+  const squares = PALE.map((v, i) => (i === last?.[1] ? C.to : i === last?.[0] ? C.from : v));
   const marks = ALL.slice(0, 8).flatMap(k => [
     ...put(MARKS[8 - k], (edge * 0.36 - h * 0.3) / full, (sq * (k + 0.5) - h / 2) / full, h / full),
     ...put(
@@ -326,10 +349,10 @@ const board = (o, ply, sq, edge, h) => {
       animation: { curve: "linear", duration: 0.2, value: ply },
     },
     ZStack(
-      { ...S, background: C.deep, cornerRadius: 3 },
+      { ...S, align: "topLeading", background: C.deep, cornerRadius: 3 },
       Dots({ data: squares, columns: 8, gap: 0, shape: "square", color: C.pale, empty: C.deep, ...S }),
-      // a new id for each position: the pieces swap in one short fade, always alike, and never morph
-      ZStack({ ...S, id: "men" + ply, transition: "opacity" }, draw(false), draw(true)),
+      still,
+      moving,
     ),
     Path({
       d: marks,
