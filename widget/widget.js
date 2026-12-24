@@ -2,7 +2,7 @@
 // It shows a different chess opening each day and plays its main line on a tap.
 
 const DAY = 86400000,
-  STEP = 2500,
+  STEP = 3000, // one move every 3 s, on whole seconds: iOS redraws a widget unevenly when asked for more
   FILES = "abcdefgh";
 const FORMATS = new Map(),
   formatOf = (locale, options) => {
@@ -253,7 +253,7 @@ const plyNow = ctx => {
     L = o.moves.length,
     st = ctx.state;
   if (st.day !== today(ctx)) return o.key;
-  if (st.start != null) return Math.min(L, Math.floor((ctx.now - st.start) / STEP) + 1);
+  if (st.start != null) return Math.max(0, Math.min(L, Math.floor((ctx.now - st.start) / STEP) + 1));
   return st.ply ?? o.key;
 };
 
@@ -322,12 +322,13 @@ const board = (o, ply, sq, edge, h) => {
       width: full,
       height: full,
       label: "Chess board, " + o.name + ", after " + ply + " half-moves",
+      animation: { curve: "linear", duration: 0.2, value: ply },
     },
     ZStack(
       { ...S, background: C.deep, cornerRadius: 3 },
       Dots({ data: squares, columns: 8, gap: 0, shape: "square", color: C.pale, empty: C.deep, ...S }),
-      draw(false),
-      draw(true),
+      // a new id for each position: the pieces swap in one short fade, always alike, and never morph
+      ZStack({ ...S, id: "men" + ply, transition: "opacity" }, draw(false), draw(true)),
     ),
     Path({
       d: marks,
@@ -389,7 +390,8 @@ widget = {
   actions: {
     play(ctx) {
       ctx.state.day = today(ctx);
-      ctx.state.start = ctx.now;
+      // the tap shows the start position, and the first move follows on a whole second
+      ctx.state.start = Math.ceil((ctx.now + 1500) / 1000) * 1000;
       ctx.state.ply = null;
     },
     step(ctx, args) {
@@ -406,7 +408,7 @@ widget = {
     // fewer entries while a line plays: the iPhone limits the memory of a widget
     const out = midnights(ctx.now, playing ? 1 : 2);
     if (playing)
-      for (let k = 1; k <= OPEN[openIndex(ctx)].moves.length; k++)
+      for (let k = 0; k < OPEN[openIndex(ctx)].moves.length; k++)
         if (st.start + STEP * k > ctx.now) out.push({ at: st.start + STEP * k, state: {} });
     return out.sort((a, b) => a.at - b.at);
   },
