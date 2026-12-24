@@ -2,7 +2,8 @@
 // It shows a different chess opening each day and plays its main line on a tap.
 
 const DAY = 86400000,
-  STEP = 3000, // one move every 3 s, on whole seconds: iOS redraws a widget unevenly when asked for more
+  LEAD = 1000, // from the tap on Play to the first move
+  STEP = 1750, // from one move to the next. iOS may skip or delay a picture at steps this short
   FILES = "abcdefgh";
 const FORMATS = new Map(),
   formatOf = (locale, options) => {
@@ -390,8 +391,7 @@ widget = {
   actions: {
     play(ctx) {
       ctx.state.day = today(ctx);
-      // the tap shows the start position, and the first move follows on a whole second
-      ctx.state.start = Math.ceil((ctx.now + 1500) / 1000) * 1000;
+      ctx.state.start = ctx.now + LEAD; // until then the board shows the start position
       ctx.state.ply = null;
     },
     step(ctx, args) {
