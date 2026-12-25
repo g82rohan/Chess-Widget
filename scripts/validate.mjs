@@ -19,7 +19,8 @@ const toFen = board =>
 let faults = OPEN.length === expected.length ? 0 : 1;
 OPEN.forEach((opening, i) => {
   const { b } = boardAt(opening.moves, opening.moves.length);
-  if (opening.name !== expected[i]?.name || toFen(b) !== expected[i]?.final_position) {
+  const turned = expected[i]?.side === "black";
+  if (opening.turned !== turned || opening.name !== expected[i]?.name || toFen(b) !== expected[i]?.final_position) {
     faults++;
     console.error("Mismatch:", opening.name);
   }

@@ -220,6 +220,7 @@ def main():
             "official": official,
             "eco": eco,
             "variation": variation,
+            "side": row["side"],
             "shown_plies": shown,
             "moves": " ".join(map(plain, line)),
             "final_position": board.board_fen(),
