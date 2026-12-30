@@ -247,6 +247,10 @@ const LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const t = (s, font, weight, o = {}) => Text(String(s), { font, weight, color: C.ink, lineLimit: 1, ...o });
 const dim = (s, font = 13, o = {}) => t(s, font, "regular", { color: both(C.soft), ...o });
 
+// Text that changes with the move: iOS would slide and stretch it from the old words to the new ones, which looks like
+// a jump. So such a text has an id of its own for each position (`fresh`), and is swapped in place, at once (`quick`).
+const quick = ply => ({ animation: { curve: "linear", duration: 0.05, value: ply } });
+const fresh = (key, ply) => ({ id: key + ply, transition: "opacity" });
 const today = ctx => dayOf(ctx.now, ctx.timeZone);
 const openIndex = ctx => ((today(ctx) % OPEN.length) + OPEN.length) % OPEN.length;
 const plyNow = ctx => {
@@ -478,6 +482,7 @@ widget = {
     // the slot has a fixed height, so nothing below it moves while the line plays
     const moves = (lines, height, o2 = {}) =>
       dim(sayMoves(o.moves, ply), 13, {
+        ...fresh("m", ply),
         lineLimit: lines,
         minScale: 0.8,
         lineGap: 0,
@@ -510,9 +515,12 @@ widget = {
           { align: "leading", spacing: 8, maxWidth: "infinity", maxHeight: "infinity" },
           name(15),
           // a long line takes smaller type, so that its last moves still fit
-          sayMoves(o.moves, o.moves.length).length > 66
-            ? moves(4, 52, { font: 11, fontWidth: "condensed" })
-            : moves(3, 52, { fontWidth: "condensed" }),
+          ZStack(
+            quick(ply),
+            sayMoves(o.moves, o.moves.length).length > 66
+              ? moves(4, 52, { font: 11, fontWidth: "condensed" })
+              : moves(3, 52, { fontWidth: "condensed" }),
+          ),
           controls(ctx, o, 32, true),
         ),
       );
@@ -527,8 +535,8 @@ widget = {
         { ...root, align: "center", spacing: 8 },
         board(o, ply, 22, 14, 8.5),
         VStack(
-          { align: "leading", spacing: 8, maxWidth: "infinity" },
-          HStack({ spacing: 8 }, name(17), dim(status(ctx, o, ply), 13, { fixedSize: true })),
+          { align: "leading", spacing: 8, maxWidth: "infinity", ...quick(ply) },
+          HStack({ spacing: 8 }, name(17), dim(status(ctx, o, ply), 13, { fixedSize: true, ...fresh("c", ply) })),
           moves(2, 34),
         ),
         bar,
@@ -540,8 +548,12 @@ widget = {
         { ...root, align: "center", spacing: 8 },
         board(o, ply, 32, 15, 9.5),
         VStack(
-          { align: "leading", spacing: 8, maxWidth: "infinity" },
-          HStack({ spacing: 8, height: 25 }, name(20), dim(status(ctx, o, ply), 13, { fixedSize: true })),
+          { align: "leading", spacing: 8, maxWidth: "infinity", ...quick(ply) },
+          HStack(
+            { spacing: 8, height: 25 },
+            name(20),
+            dim(status(ctx, o, ply), 13, { fixedSize: true, ...fresh("c", ply) }),
+          ),
           moves(2, 34),
         ),
         bar,
@@ -561,7 +573,7 @@ widget = {
         name(28),
         dim(status(ctx, o, ply), 15, LEFT),
         dim(o.variation.slice(o.variation.indexOf(": ") + 2), 13, { lineLimit: 2, minScale: 0.7, ...LEFT }),
-        moves(2, 34),
+        ZStack(quick(ply), moves(2, 34)), // only the moves here: this size is the nearest to the memory limit
         bar,
         Spacer(),
         dim("Coming up", 13),
