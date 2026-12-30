@@ -3,3 +3,6 @@ data/raw/
 __pycache__/
 node_modules/
 .DS_Store
+
+# a copy of widget/widget.js, made to run the web page locally
+web/widget.js

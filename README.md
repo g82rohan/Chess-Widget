@@ -21,6 +21,12 @@ Touch and hold the widget, tap **Edit Widget**, and pick a color. This needs the
 
 ![The medium widget in ice blue, royal navy, burgundy, porcelain, and black and white](docs/colorways.png)
 
+## Web version
+
+The same openings, board and controls also run as a web page, in `web/`. It shows the opening of the day, plays its main line, steps through it with the arrows or the scoresheet, and switches between the five colorways. It loads `widget.js` unchanged, so the page and the widget always share one opening list and one chess engine.
+
+To open it on your own computer, copy `widget/widget.js` next to `web/index.html` and serve the folder, for example with `python -m http.server`.
+
 ## How the openings were chosen
 
 | Source | Games counted | Period | Notes |
@@ -50,6 +56,8 @@ data/
   all_named_openings.csv   Play counts for all 2,030 named lines that were seen
   selection.csv            The hand-picked candidates, their short titles and sides
   master_moves.json        Saved replies from the Lichess masters database
+web/
+  index.html, app.js       The web page, which loads widget.js as it is
 scripts/                   Steps that rebuild the data and the widget's list
 ```
 
