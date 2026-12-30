@@ -8,7 +8,7 @@ An iPhone and iPad widget for the Claude app that shows a different chess openin
 
 - **109 openings, defenses and variations**, chosen by how often people really play them on Lichess and Chess.com.
 - **A new one each day**, changing at midnight. The full cycle takes 109 days, and neighboring days never show the same family of openings.
-- **Starts from the first position each day.** Tap Play and the whole main line runs, one move every 2 seconds. The button reads Playing until the last move, then Replay. Larger sizes also step back and forward one move at a time.
+- **Starts from the first position each day.** Tap Play and the whole main line runs, one move every 2 seconds. The button reads Playing until the last move, then Replay. Arrows beside it step back and forward one move at a time, on every size but Small.
 - **Seen from the right side.** Defenses put Black at the bottom of the board, and openings that White steers put White there: 66 and 43 of them.
 - **Official names and ECO codes**, from the Lichess opening list.
 - **Every move stays on screen.** Long lines wrap onto the next line.

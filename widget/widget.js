@@ -384,40 +384,42 @@ const modeOf = (ctx, o) => {
   if (plyNow(ctx) >= o.moves.length) return "replay";
   return ctx.state.start != null && ctx.state.day === today(ctx) ? "playing" : "play";
 };
-const playBtn = (ctx, o, h = 36) => {
+// tight: the narrow column of the medium size, where the arrows stand beside it
+const playBtn = (ctx, o, h = 36, tight = false) => {
   const mode = modeOf(ctx, o),
     { icon, word } = MODES[mode],
     busy = mode === "playing",
     color = busy ? C.ink : C.label,
     look = busy ? { border: { color: C.ink + "40", width: 1 } } : { background: C.button };
   const face = HStack(
-    { spacing: 6, height: h, maxWidth: "infinity", cornerRadius: 12, ...look },
-    Spacer(),
-    Icon(icon, { font: 17, weight: "semibold", color }),
-    t(word, 15, "semibold", { color, padding: { trailing: 4 } }),
-    Spacer(),
+    { spacing: tight ? 4 : 6, height: h, maxWidth: "infinity", cornerRadius: 12, ...look },
+    Spacer({ minLength: 0 }),
+    Icon(icon, { font: tight ? 13 : 17, weight: "semibold", color }),
+    t(word, tight ? 13 : 15, "semibold", { color, padding: { trailing: 4 } }),
+    Spacer({ minLength: 0 }),
   );
   return busy ? face : Button({ action: "play" }, face);
 };
-const stepBtn = (icon, label, d, can) =>
+const stepBtn = (icon, label, d, can, w = 36) =>
   Button(
     { action: "step", args: { d }, hidden: !can },
     Icon(icon, {
       label,
       font: 15,
       color: C.ink,
-      width: 36,
-      height: 36,
+      width: w,
+      height: w,
       border: { color: C.ink + (can ? "40" : "1F"), width: 1 },
       cornerRadius: 12,
     }),
   );
-const controls = (ctx, o, h = 36) =>
+// the arrows step one move at a time; a tap on one also stops a line that is playing, at that move
+const controls = (ctx, o, h = 36, tight = false) =>
   HStack(
     { spacing: 8, maxWidth: "infinity" },
-    stepBtn("caret-left", "Back one move", -1, plyNow(ctx) > 0),
-    playBtn(ctx, o, h),
-    stepBtn("caret-right", "Forward one move", 1, plyNow(ctx) < o.moves.length),
+    stepBtn("caret-left", "Back one move", -1, plyNow(ctx) > 0, tight ? h : 36),
+    playBtn(ctx, o, h, tight),
+    stepBtn("caret-right", "Forward one move", 1, plyNow(ctx) < o.moves.length, tight ? h : 36),
   );
 const status = (ctx, o, ply) =>
   ply > 0
@@ -431,7 +433,7 @@ widget = {
   },
   initialState: { day: null, start: null, ply: null },
   refreshMinutes: 720,
-  leftOut: { small: ["step"], medium: ["step"] },
+  leftOut: { small: ["step"] },
   actions: {
     play(ctx) {
       ctx.state.day = today(ctx);
@@ -511,7 +513,7 @@ widget = {
           sayMoves(o.moves, o.moves.length).length > 66
             ? moves(4, 52, { font: 11, fontWidth: "condensed" })
             : moves(3, 52, { fontWidth: "condensed" }),
-          playBtn(ctx, o, 32),
+          controls(ctx, o, 32, true),
         ),
       );
     const bar = Progress({
