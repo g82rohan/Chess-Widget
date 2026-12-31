@@ -1,14 +1,14 @@
 {
- "skill": "97be1c24.76049c0e",
+ "skill": "97be1c24.0f02be04",
  "harness": "1.1",
  "name": "Opening of the Day",
- "prompt": "Chess widget for my phone: demonstrates the first characteristic moves of a different opening every day, and when I tap it, it plays through the whole main line. Color options in the widget settings. Moves go onto the next line instead of being cut off.",
+ "prompt": "Chess widget for my phone: demonstrates the first characteristic moves of a different opening every day, and when I tap it, it plays through the whole main line. Moves go onto the next line instead of being cut off. Back and forward arrows beside the Play button. Buttons to go to the next opening or back without waiting for tomorrow; the next day then shows the one after the opening I left off on.",
  "look": {
   "level": 3,
-  "style": "Ice blue and four more colorways",
+  "style": "Porcelain",
   "idea": "Today's chess opening and its first moves",
   "hero": "Board with the opening's characteristic moves, and its name",
-  "palette": "ice blue ground, navy text, blue and white board, gold for the last move",
+  "palette": "porcelain white ground, near-black text, grey and white board, blue for the last move",
   "type": "rounded",
   "archetype": "board",
   "ownLook": true

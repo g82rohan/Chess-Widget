@@ -1,6 +1,10 @@
 // Opening of the Day: a widget for the Claude app on iPhone and iPad.
 // It shows a different chess opening each day and plays its main line on a tap.
 
+// The look of the widget: one of the names in COLORWAYS below. The Claude app has no settings for a widget, so the
+// color is set here.
+const COLORWAY = "Porcelain";
+
 const DAY = 86400000,
   LEAD = 700, // the first move comes on the first whole second after this, so about 1 s after the tap
   STEP = 2000, // from one move to the next: whole seconds, since iOS rounds other gaps unevenly
@@ -215,7 +219,7 @@ const sayMoves = (moves, upto) =>
     .map((san, i) => (i % 2 ? san : i / 2 + 1 + ".\u00a0" + san))
     .join(" ") || "Start position";
 
-// ---- colorways: a setting in Edit Widget picks one of them
+// ---- colorways: COLORWAY, at the top of this file, picks one of them
 // ground: card, ink: names, soft: moves and coordinates, pale/deep: squares, from/to: last move, button/label: Play
 // prettier-ignore
 const COLORWAYS = [
@@ -225,10 +229,7 @@ const COLORWAYS = [
   { name: "Porcelain", ground: "#F4F5F8", ink: "#14161D", soft: "#5C6270", pale: "#FFFFFF", deep: "#8E99AE", from: "#CFE2FB", to: "#7DB4F5", button: "#14161D", label: "#FFFFFF" },
   { name: "Black and white", ground: "#0E0E10", ink: "#FFFFFF", soft: "#B4B8C0", pale: "#F5F5F7", deep: "#2E2F34", from: "#BBD9F7", to: "#8EC5FF", button: "#FFFFFF", label: "#0E0E10" },
 ];
-const settingsOf = ctx =>
-  ctx.settings ?? Object.fromEntries(Object.entries(widget.settings).map(([key, s]) => [key, s.default]));
-const colorwayOf = ctx => COLORWAYS.find(c => c.name === settingsOf(ctx).option) ?? COLORWAYS[0];
-let C = COLORWAYS[0]; // the colorway of the current drawing, set at the start of render()
+const C = COLORWAYS.find(c => c.name === COLORWAY) ?? COLORWAYS[0];
 const both = color => ({ light: color, dark: color }); // the same in light and dark mode
 
 // ---- drawing
@@ -252,7 +253,9 @@ const dim = (s, font = 13, o = {}) => t(s, font, "regular", { color: both(C.soft
 const quick = ply => ({ animation: { curve: "linear", duration: 0.05, value: ply } });
 const fresh = (key, ply) => ({ id: key + ply, transition: "opacity" });
 const today = ctx => dayOf(ctx.now, ctx.timeZone);
-const openIndex = ctx => ((today(ctx) % OPEN.length) + OPEN.length) % OPEN.length;
+// The opening follows the day. `shift` holds how far the person has gone on or back with the opening buttons,
+// so each new day shows the one after the opening that they left off on.
+const openIndex = ctx => (((today(ctx) + (ctx.state?.shift ?? 0)) % OPEN.length) + OPEN.length) % OPEN.length;
 const plyNow = ctx => {
   const o = OPEN[openIndex(ctx)],
     L = o.moves.length,
@@ -286,6 +289,13 @@ const put = (d, x, y, k) =>
       ? [[c, ...n.map((v, i) => r3((i % 2 ? y : x) + v * k))]]
       : [["A", r3(x + n[0] * k), r3(y + n[1] * k), r3(n[2] * k), n[3], n[4]]],
   );
+// a piece on column `col` of a row: across, the frame is the whole row; down, it is one square
+const inRow = (d, col) =>
+  d.map(([c, ...n]) =>
+    c === "A"
+      ? ["A", r3((col + n[0]) / 8), n[1], n[2], n[3], n[4]]
+      : [c, ...n.map((v, i) => (i % 2 ? v : r3((col + v) / 8)))],
+  );
 const lead = d => (d[0][0] === "A" ? [["M", d[0][1] + d[0][3], d[0][2]], ...d] : d);
 const ALL = Array.from({ length: 64 }, (_, i) => i),
   PALE = ALL.map(i => (((i >> 3) + (i & 7)) % 2 === 0 ? 1 : 0)); // the light squares
@@ -313,26 +323,34 @@ const board = (o, ply, sq, edge, h) => {
     full = size + edge,
     S = { width: size, height: size };
   // each piece has an outline in the other color, so it stays clear on black and on white squares
-  const draw = (d, white, w) => [
-    Path({ d, width: w, height: w, stroke: white ? "#0B0B0D" : "#FFFFFF", lineWidth: r3(sq * 0.11) }),
-    Path({ d, width: w, height: w, fill: white ? "#FFFFFF" : "#0B0B0D" }),
+  const draw = (d, white, frame = {}) => [
+    Path({ d, ...frame, stroke: white ? "#0B0B0D" : "#FFFFFF", lineWidth: r3(sq * 0.11) }),
+    Path({ d, ...frame, fill: white ? "#FFFFFF" : "#0B0B0D" }),
   ];
   // Nothing may flash but the piece that moves. So the men that never move in this line are a few drawings that
   // stay the same, and each square where something happens has a place of its own, in a fixed order.
-  const still = [false, true].flatMap(white =>
-    ["pn", "rbqk"].flatMap(set => {
+  // The men that never move in this line stay the same drawing in every position. Each row has its own, in a frame
+  // as tall as a square, which keeps the numbers short: the iPhone limits the memory of a widget.
+  const still = ALL.slice(0, 8).flatMap(row =>
+    [false, true].flatMap(white => {
       const d = ALL.filter(
-        i => !busy.includes(i) && b[i] !== "." && isWhite(b[i]) === white && set.includes(b[i].toLowerCase()),
-      ).flatMap(i => put(lead(PIECES[b[i].toLowerCase()]), (at(i) & 7) / 8, (at(i) >> 3) / 8, 1 / 8));
-      return d.length ? draw(d, white, size) : [];
+        i => at(i) >> 3 === row && !busy.includes(i) && b[i] !== "." && isWhite(b[i]) === white,
+      ).flatMap(i => inRow(lead(PIECES[b[i].toLowerCase()]), at(i) & 7));
+      return d.length ? draw(d, white, { width: size, height: sq, offset: { x: 0, y: row * sq } }) : [];
     }),
   );
   const moving = busy.map(i =>
     b[i] === "."
       ? Spacer({ id: "s" + i })
       : ZStack(
-          { id: "s" + i + b[i], transition: "opacity", offset: { x: (at(i) & 7) * sq, y: (at(i) >> 3) * sq } },
-          draw(lead(PIECES[b[i].toLowerCase()]), isWhite(b[i]), sq),
+          {
+            id: "s" + i + b[i],
+            transition: "opacity",
+            width: sq,
+            height: sq,
+            offset: { x: (at(i) & 7) * sq, y: (at(i) >> 3) * sq },
+          },
+          draw(lead(PIECES[b[i].toLowerCase()]), isWhite(b[i])), // the two shapes fill the square
         ),
   );
   // the squares of the last move only change color, so nothing slides
@@ -417,13 +435,31 @@ const stepBtn = (icon, label, d, can, w = 36) =>
       cornerRadius: 12,
     }),
   );
-// the arrows step one move at a time; a tap on one also stops a line that is playing, at that move
-const controls = (ctx, o, h = 36, tight = false) =>
+const openingBtn = (icon, label, d, w = 36) =>
+  Button(
+    { action: "opening", args: { d } },
+    Icon(icon, {
+      label,
+      font: 15,
+      color: C.ink,
+      width: w,
+      height: w,
+      border: { color: C.ink + "40", width: 1 },
+      cornerRadius: 12,
+    }),
+  );
+const before = w => openingBtn("skip-back", "Previous opening", -1, w),
+  after = w => openingBtn("skip-forward", "Next opening", 1, w);
+// The inner arrows step one move at a time; a tap on one also stops a line that is playing, at that move.
+// wide: the outer buttons change the opening. The medium size has them beside the name.
+const controls = (ctx, o, h = 36, tight = false, wide = false) =>
   HStack(
     { spacing: 8, maxWidth: "infinity" },
+    wide && before(36),
     stepBtn("caret-left", "Back one move", -1, plyNow(ctx) > 0, tight ? h : 36),
     playBtn(ctx, o, h, tight),
     stepBtn("caret-right", "Forward one move", 1, plyNow(ctx) < o.moves.length, tight ? h : 36),
+    wide && after(36),
   );
 const status = (ctx, o, ply) =>
   ply > 0
@@ -432,17 +468,22 @@ const status = (ctx, o, ply) =>
 
 widget = {
   layout: 2,
-  settings: {
-    option: { title: "Color", type: "list", choices: COLORWAYS.map(c => c.name), default: "Ice blue" },
-  },
-  initialState: { day: null, start: null, ply: null },
+  initialState: { day: null, start: null, ply: null, shift: 0 },
   refreshMinutes: 720,
-  leftOut: { small: ["step"] },
+  leftOut: { small: ["step", "opening"] },
   actions: {
     play(ctx) {
       ctx.state.day = today(ctx);
       ctx.state.start = Math.ceil((ctx.now + LEAD) / 1000) * 1000; // until then the board shows the start position
       ctx.state.ply = null;
+    },
+    // to the next opening of the list, or back to the one before it; it starts at its first position
+    opening(ctx, args) {
+      const n = OPEN.length;
+      ctx.state.shift = ((((ctx.state.shift ?? 0) + (args?.d ?? 1)) % n) + n) % n;
+      ctx.state.day = today(ctx);
+      ctx.state.start = null;
+      ctx.state.ply = 0;
     },
     step(ctx, args) {
       const o = OPEN[openIndex(ctx)],
@@ -463,10 +504,10 @@ widget = {
     return out.sort((a, b) => a.at - b.at);
   },
   render(ctx) {
-    C = colorwayOf(ctx);
     const f = ctx.family,
       o = OPEN[openIndex(ctx)],
       ply = plyNow(ctx),
+      beat = openIndex(ctx) * 100 + ply, // a number of its own for each opening and position
       root = {
         containerBackground: { linear: [both(C.ground), both(C.ground)] },
         color: C.ink,
@@ -482,7 +523,7 @@ widget = {
     // the slot has a fixed height, so nothing below it moves while the line plays
     const moves = (lines, height, o2 = {}) =>
       dim(sayMoves(o.moves, ply), 13, {
-        ...fresh("m", ply),
+        ...fresh("m", beat),
         lineLimit: lines,
         minScale: 0.8,
         lineGap: 0,
@@ -512,11 +553,16 @@ widget = {
         { ...root, padding: { horizontal: 4, vertical: 2 }, align: "center", spacing: 12 },
         board(o, ply, 14, 10, 7),
         VStack(
-          { align: "leading", spacing: 8, maxWidth: "infinity", maxHeight: "infinity" },
-          name(15),
+          { align: "leading", spacing: 5, maxWidth: "infinity", maxHeight: "infinity" },
+          HStack(
+            { spacing: 8, height: 32, ...quick(beat) },
+            name(13, { lineLimit: 2, lineGap: 0, minScale: 0.7, fontWidth: "condensed", ...fresh("n", beat - ply) }),
+            before(32),
+            after(32),
+          ),
           // a long line takes smaller type, so that its last moves still fit
           ZStack(
-            quick(ply),
+            quick(beat),
             sayMoves(o.moves, o.moves.length).length > 66
               ? moves(4, 52, { font: 11, fontWidth: "condensed" })
               : moves(3, 52, { fontWidth: "condensed" }),
@@ -535,12 +581,16 @@ widget = {
         { ...root, align: "center", spacing: 8 },
         board(o, ply, 22, 14, 8.5),
         VStack(
-          { align: "leading", spacing: 8, maxWidth: "infinity", ...quick(ply) },
-          HStack({ spacing: 8 }, name(17), dim(status(ctx, o, ply), 13, { fixedSize: true, ...fresh("c", ply) })),
+          { align: "leading", spacing: 8, maxWidth: "infinity", ...quick(beat) },
+          HStack(
+            { spacing: 8 },
+            name(17, fresh("n", beat - ply)),
+            dim(status(ctx, o, ply), 13, { fixedSize: true, ...fresh("c", beat) }),
+          ),
           moves(2, 34),
         ),
         bar,
-        controls(ctx, o, 36),
+        controls(ctx, o, 36, false, true),
       );
     const next = [1, 2, 3].map(k => OPEN[(openIndex(ctx) + k) % OPEN.length].name);
     if (f === "extraLarge")
@@ -548,16 +598,16 @@ widget = {
         { ...root, align: "center", spacing: 8 },
         board(o, ply, 32, 15, 9.5),
         VStack(
-          { align: "leading", spacing: 8, maxWidth: "infinity", ...quick(ply) },
+          { align: "leading", spacing: 8, maxWidth: "infinity", ...quick(beat) },
           HStack(
             { spacing: 8, height: 25 },
-            name(20),
-            dim(status(ctx, o, ply), 13, { fixedSize: true, ...fresh("c", ply) }),
+            name(20, fresh("n", beat - ply)),
+            dim(status(ctx, o, ply), 13, { fixedSize: true, ...fresh("c", beat) }),
           ),
           moves(2, 34),
         ),
         bar,
-        controls(ctx, o, 40),
+        controls(ctx, o, 40, false, true),
         VStack(
           { align: "leading", spacing: 8, maxWidth: "infinity" },
           dim("Coming up", 13),
@@ -573,12 +623,13 @@ widget = {
         name(28),
         dim(status(ctx, o, ply), 15, LEFT),
         dim(o.variation.slice(o.variation.indexOf(": ") + 2), 13, { lineLimit: 2, minScale: 0.7, ...LEFT }),
-        ZStack(quick(ply), moves(2, 34)), // only the moves here: this size is the nearest to the memory limit
+        ZStack(quick(beat), moves(2, 34)), // only the moves here: this size is the nearest to the memory limit
         bar,
         Spacer(),
         dim("Coming up", 13),
-        next.map(n => t(n, 15, "semibold", LEFT)),
-        controls(ctx, o, 40),
+        // one text for the three names: this size is the nearest to the memory limit of a widget
+        t(next.join("\n"), 15, "semibold", { lineLimit: 3, lineGap: 5, ...LEFT }),
+        controls(ctx, o, 40, false, true),
       ),
     );
   },

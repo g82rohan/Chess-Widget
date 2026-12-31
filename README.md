@@ -9,21 +9,22 @@ An iPhone and iPad widget for the Claude app that shows a different chess openin
 - **109 openings, defenses and variations**, chosen by how often people really play them on Lichess and Chess.com.
 - **A new one each day**, changing at midnight. The full cycle takes 109 days, and neighboring days never show the same family of openings.
 - **Starts from the first position each day.** Tap Play and the whole main line runs, one move every 2 seconds. The button reads Playing until the last move, then Replay. Arrows beside it step back and forward one move at a time, on every size but Small.
+- **Next and previous opening.** Two buttons move on to the next opening or back to the one before, without waiting for tomorrow. Each new day then shows the one after the opening you left off on. They are on every size but Small.
 - **Seen from the right side.** Defenses put Black at the bottom of the board, and openings that White steers put White there: 66 and 43 of them.
 - **Official names and ECO codes**, from the Lichess opening list.
 - **Every move stays on screen.** Long lines wrap onto the next line.
-- **Five colorways**, chosen in the widget's settings.
+- **Five colorways**, set by one line at the top of the code.
 - Home Screen sizes from Small to Extra Large, plus the Lock Screen.
 
 ## Colorways
 
-Touch and hold the widget, tap **Edit Widget**, and pick a color. This needs the newest version of the Claude app. It works on every Home Screen size.
+The Claude app has no settings screen for a widget, so the color is one line at the top of `widget/widget.js`: `const COLORWAY = "Porcelain";`. Change the name to any of the five below.
 
 ![The medium widget in ice blue, royal navy, burgundy, porcelain, and black and white](docs/colorways.png)
 
 ## Web version
 
-The same openings, board and controls also run as a web page, in `web/`. It shows the opening of the day, plays its main line, steps through it with the arrows or the scoresheet, and switches between the five colorways. It loads `widget.js` unchanged, so the page and the widget always share one opening list and one chess engine.
+The same openings, board and controls also run as a web page, in `web/`. It shows the opening of the day, plays its main line, steps through it with the arrows or the scoresheet, moves to the next or previous opening, and switches between the five colorways. It loads `widget.js` unchanged, so the page and the widget always share one opening list and one chess engine.
 
 To open it on your own computer, copy `widget/widget.js` next to `web/index.html` and serve the folder, for example with `python -m http.server`.
 
@@ -49,7 +50,7 @@ To open it on your own computer, copy `widget/widget.js` next to `web/index.html
 ```text
 widget/
   widget.js                The widget: opening list, small chess engine, drawing
-  widget.json              Its name and settings
+  widget.json              Its name and description
 data/
   openings.json            The 109 openings, in the order the widget shows them
   openings.csv             The same list, most played first

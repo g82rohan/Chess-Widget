@@ -17,7 +17,8 @@
   const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const LEAD_MS = 1000, // from the tap to the first move
     STEP_MS = 2000; // from one move to the next
-  const SAVED = "opening-of-the-day.colorway";
+  const SAVED = "opening-of-the-day.colorway",
+    SHIFT = "opening-of-the-day.shift";
   const r3 = n => Math.round(n * 1000) / 1000;
 
   // ---- piece shapes: widget.js draws them in a 0...1 box, with ["A", cx, cy, r, 0, 360] for a circle
@@ -45,8 +46,10 @@
     lit = [];
 
   // ---- state
-  let day, // the day shown, as a count of days
-    o, // its opening
+  // The opening follows the day. `shift` holds how far this viewer has gone on or back, so that each new day shows
+  // the one after the opening that they left off on. It is kept in this browser.
+  let shift = 0,
+    o, // the opening shown
     ply = 0,
     playing = false,
     timer = null;
@@ -142,16 +145,15 @@
     draw();
   }
 
-  // ---- a day: everything that does not change while its line plays
-  function show(d) {
+  // ---- an opening: everything that does not change while its line plays
+  function show() {
     stop();
-    day = d;
+    const today = dayNow(),
+      d = today + shift;
     o = openingOn(d);
     ply = 0;
-    const today = dayNow(),
-      total = o.moves.length;
-    $("when").textContent = (d === today ? "Today \u00b7 " : "") + dateOf(d, { weekday: "long", month: "long", day: "numeric" });
-    $("to-today").disabled = d === today;
+    const total = o.moves.length;
+    $("when").textContent = "Today \u00b7 " + dateOf(today, { weekday: "long", month: "long", day: "numeric" });
     $("name").textContent = o.name;
     $("official").textContent = o.variation;
     $("facts").replaceChildren(
@@ -181,7 +183,7 @@
     $("next").replaceChildren(
       ...[1, 2, 3].map(k => {
         const x = openingOn(d + k),
-          label = d + k === today + 1 ? "Tomorrow" : d + k === today ? "Today" : dateOf(d + k, { weekday: "long" });
+          label = k === 1 ? "Tomorrow" : dateOf(today + k, { weekday: "long" });
         const row = el(
           "button",
           { type: "button" },
@@ -189,7 +191,7 @@
           el("span", { className: "what", textContent: x.name }),
           el("span", { className: "side", textContent: sideOf(x) }),
         );
-        row.addEventListener("click", () => show(d + k));
+        row.addEventListener("click", () => turn(k));
         return el("li", {}, row);
       }),
     );
@@ -198,6 +200,16 @@
     piece = new Array(64).fill(null);
     drawn = new Array(64).fill(".");
     draw();
+  }
+
+  // to the opening `d` places on in the list, or back
+  function turn(d) {
+    const n = OPEN.length;
+    shift = (((shift + d) % n) + n) % n;
+    try {
+      localStorage.setItem(SHIFT, shift);
+    } catch {}
+    show();
   }
 
   // ---- colorways: the page takes all its colors from the one that is picked
@@ -237,9 +249,8 @@
   $("play").addEventListener("click", play);
   $("back").addEventListener("click", () => go(ply - 1));
   $("forward").addEventListener("click", () => go(ply + 1));
-  $("prev-day").addEventListener("click", () => show(day - 1));
-  $("next-day").addEventListener("click", () => show(day + 1));
-  $("to-today").addEventListener("click", () => show(dayNow()));
+  $("prev-opening").addEventListener("click", () => turn(-1));
+  $("next-opening").addEventListener("click", () => turn(1));
   document.addEventListener("keydown", e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "ArrowLeft") go(ply - 1);
@@ -249,12 +260,16 @@
     e.preventDefault();
   });
 
-  show(dayNow());
-  // at midnight the page moves on to the new day, if it was showing today
+  try {
+    const n = parseInt(localStorage.getItem(SHIFT), 10);
+    if (n > 0 && n < OPEN.length) shift = n;
+  } catch {}
+  show();
+  // at midnight the page moves on to the next opening
   let last = dayNow();
   setInterval(() => {
     const now = dayNow();
-    if (now !== last && day === last) show(now);
+    if (now !== last) show();
     last = now;
   }, 30000);
 })();

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Opening of the Day</title>
-<meta name="claude:search" content="Opening of the Day shows a different chess opening each day on an interactive board and plays its main line move by move. Press Play or step through with the arrows, read the moves on a scoresheet, switch between five color themes and see which openings come next. A daily chess opening viewer and trainer with 109 named lines such as the Sicilian, the Caro-Kann and the London System.">
+<meta name="claude:search" content="Opening of the Day shows a different chess opening each day on an interactive board and plays its main line move by move. Press Play or step through with the arrows, read the moves on a scoresheet, go on to the next opening or back to the one before, and switch between five color themes. A daily chess opening viewer and trainer with 109 named lines such as the Sicilian, the Caro-Kann and the London System.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -39,15 +39,14 @@ button:disabled, button[aria-disabled="true"] { cursor: default; }
 .days { display: flex; align-items: center; gap: 8px; }
 .pill { height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 500; }
 .pill:disabled { opacity: 0.45; }
-.pill.icon { width: 36px; padding: 0; display: grid; place-items: center; }
+.pill { display: flex; align-items: center; gap: 8px; }
 .pill svg { width: 16px; height: 16px; }
 </style>
 <header class="top">
   <p class="mark">Opening of the Day</p>
-  <nav class="days" aria-label="Choose a day">
-    <button class="pill icon" id="prev-day" aria-label="Previous day"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg></button>
-    <button class="pill" id="to-today">Today</button>
-    <button class="pill icon" id="next-day" aria-label="Next day"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+  <nav class="days" aria-label="Choose an opening">
+    <button class="pill" id="prev-opening" aria-label="Previous opening"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3v10M12.5 3.5v9L6 8z"/></svg>Previous</button>
+    <button class="pill" id="next-opening" aria-label="Next opening">Next<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 3v10M3.5 3.5v9L10 8z"/></svg></button>
   </nav>
 </header>
 
@@ -106,7 +105,7 @@ h1 { font: 800 clamp(36px, 5.2vw, 60px)/1 var(--display); letter-spacing: -0.01e
 kbd { font: 500 12px/1 var(--mono); padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; }
 @media (hover: none) { .keys { display: none; } }
 </style>
-  <section class="panel" aria-label="Today's opening">
+  <section class="panel" aria-label="The opening">
     <p class="when" id="when">&nbsp;</p>
     <div class="title">
       <h1 id="name">&nbsp;</h1>
@@ -159,7 +158,7 @@ h2 { font: 600 14px/1.2 var(--body); letter-spacing: 0.06em; text-transform: upp
 .foot a { color: var(--ink); font-weight: 500; text-underline-offset: 3px; }
 </style>
 <footer class="foot">
-  <p>109 openings, defenses and variations, chosen by how often people play them on Lichess and Chess.com. A new one appears each day at midnight. Defenses are shown from Black's side of the board.</p>
+  <p>109 openings, defenses and variations, chosen by how often people play them on Lichess and Chess.com. A new one appears each day at midnight. Go on to the next opening or back at any time: the next day then continues from the one you left. Defenses are shown from Black's side of the board.</p>
   <p>Opening of the Day is also a Home Screen widget for the Claude app on iPhone and iPad. The code and the data are on GitHub: <a href="https://github.com/g82rohan/Chess-Widget">g82rohan/Chess-Widget</a>.</p>
   <p>Opening names come from the Lichess opening list, which is in the public domain. This is a personal project, not affiliated with Lichess, Chess.com or Anthropic.</p>
 </footer>
