@@ -219,7 +219,9 @@
     return 0.299 * r + 0.587 * g + 0.114 * b < 128;
   };
   function paint(name, keep) {
-    const way = COLORWAYS.find(c => c.name === name) ?? COLORWAYS[0],
+    // with no pick of the viewer's own, the page has the color of the widget
+    const way =
+        COLORWAYS.find(c => c.name === name) ?? COLORWAYS.find(c => c.name === COLORWAY) ?? COLORWAYS[0],
       root = document.documentElement;
     for (const k of KEYS) root.style.setProperty("--" + k, way[k]);
     root.style.colorScheme = isDark(way.ground) ? "dark" : "light";

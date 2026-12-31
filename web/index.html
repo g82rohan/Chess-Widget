@@ -9,10 +9,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* Layout: the board is the hero at the left, the opening's name and its scoresheet at the right; one column under 800px.
-   The page is one visual world at a time: the colorway that the viewer picks sets every color below. */
+   The page is one visual world at a time: the colorway that the viewer picks sets every color below. It opens in
+   the widget's own colorway, COLORWAY in widget.js, and the values here are that one's, for the moment before the
+   script runs. */
 :root {
-  --ground: #CFE0F6; --ink: #10234A; --soft: #41577F; --pale: #F7FAFF; --deep: #5F84BD;
-  --from: #FBE3A8; --to: #F5C95B; --button: #10234A; --label: #FFFFFF;
+  --ground: #F4F5F8; --ink: #14161D; --soft: #5C6270; --pale: #FFFFFF; --deep: #8E99AE;
+  --from: #CFE2FB; --to: #7DB4F5; --button: #14161D; --label: #FFFFFF;
   --line: color-mix(in srgb, var(--ink) 20%, transparent);
   --display: "Gabarito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
   --body: "Figtree", "Avenir Next", "Segoe UI", system-ui, sans-serif;

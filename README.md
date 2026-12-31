@@ -24,7 +24,7 @@ The Claude app has no settings screen for a widget, so the color is one line at 
 
 ## Web version
 
-The same openings, board and controls also run as a web page, in `web/`. It shows the opening of the day, plays its main line, steps through it with the arrows or the scoresheet, moves to the next or previous opening, and switches between the five colorways. It loads `widget.js` unchanged, so the page and the widget always share one opening list and one chess engine.
+The same openings, board and controls also run as a web page, in `web/`. It shows the opening of the day, plays its main line, steps through it with the arrows or the scoresheet, moves to the next or previous opening, and switches between the five colorways. It loads `widget.js` unchanged, so the page and the widget always share one opening list and one chess engine. It also opens in the widget's colorway, the `COLORWAY` line of that file, until a visitor picks another.
 
 To open it on your own computer, copy `widget/widget.js` next to `web/index.html` and serve the folder, for example with `python -m http.server`.
 
